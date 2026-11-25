@@ -16,6 +16,7 @@ import com.github.yager400.loginto.common.data.PremiumCache;
 import com.github.yager400.loginto.common.data.database.Database;
 import com.github.yager400.loginto.common.data.files.YamlReader;
 import com.github.yager400.loginto.common.bridge.DatabaseBridge;
+import com.github.yager400.loginto.common.utils.LoggingUtils;
 import com.tcoded.folialib.FoliaLib;
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
@@ -46,6 +47,7 @@ public class LoginTo extends JavaPlugin {
         LoginTo.instance = this;
         LoginTo.javaPlugin = this;
         LoginTo.foliaLib = new FoliaLib(this);
+        LoggingUtils.init(getLogger());
         PluginSetup.saveFiles();
 
         // Use the bukkit yaml reader, otherwise NoClassDefFoundError for SnakeYaml

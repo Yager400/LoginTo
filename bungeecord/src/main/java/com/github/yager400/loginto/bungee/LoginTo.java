@@ -14,6 +14,7 @@ import com.github.yager400.loginto.common.data.database.Database;
 import com.github.yager400.loginto.common.data.files.WebhookKeys;
 import com.github.yager400.loginto.common.data.files.YamlReader;
 import com.github.yager400.loginto.common.bridge.DatabaseBridge;
+import com.github.yager400.loginto.common.utils.LoggingUtils;
 import net.kyori.adventure.platform.bungeecord.BungeeAudiences;
 import net.md_5.bungee.api.plugin.Plugin;
 import org.bstats.bungeecord.Metrics;
@@ -35,6 +36,7 @@ public class LoginTo extends Plugin  {
     public void onEnable() {
         instance = this;
 
+        LoggingUtils.init(getLogger());
         PluginSetup.saveFiles();
         PluginSetup.downloadDependencies();
         PluginSetup.UpdateUtils.checkForFileUpdates();

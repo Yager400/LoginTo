@@ -13,6 +13,7 @@ import com.github.yager400.loginto.common.data.database.Database;
 import com.github.yager400.loginto.common.data.files.WebhookKeys;
 import com.github.yager400.loginto.common.data.files.YamlReader;
 import com.github.yager400.loginto.common.bridge.DatabaseBridge;
+import com.github.yager400.loginto.common.utils.LoggingUtils;
 import com.github.yager400.loginto.velocity.fileskeys.ConfigKeys;
 import com.velocitypowered.api.plugin.PluginContainer;
 import net.byteflux.libby.VelocityLibraryManager;
@@ -58,6 +59,7 @@ public class LoginTo {
     @Subscribe
     public void onProxyInit(ProxyInitializeEvent event) {
 
+        LoggingUtils.init(java.util.logging.Logger.getLogger(LoginTo.getLogger().getName()));
         PluginSetup.saveFiles();
         PluginSetup.downloadDependencies(new VelocityLibraryManager<>(
                 logger,

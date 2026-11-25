@@ -15,3 +15,5 @@ ___
 feat: added experimental dialog support
 ___
 fix: fixed dialog login and register, now it's the same as the command
+___
+rebase: added a null check for the file update, and added common logging utils

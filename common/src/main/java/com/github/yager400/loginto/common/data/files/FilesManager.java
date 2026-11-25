@@ -7,6 +7,8 @@ See the LICENSE file for details.
  */
 package com.github.yager400.loginto.common.data.files;
 
+import com.github.yager400.loginto.common.utils.LoggingUtils;
+
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -101,7 +103,9 @@ public class FilesManager {
              YamlReader ramConfigReader = new YamlReader(FilesManager.getFileInputStreamReader(filePath))) {
             String diskVersion = diskConfigReader.getString(versionKey);
             String ramVersion = ramConfigReader.getString(versionKey);
-            if (diskVersion.equals(ramVersion)) {
+            if (diskVersion == null) {
+                LoggingUtils.warn("Cannot check the update for the file '%s', it will be recreated", file.getName());
+            } else if (diskVersion.equals(ramVersion)) {
                 return;
             }
         } catch (IOException ignored) {}
