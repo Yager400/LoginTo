@@ -17,3 +17,5 @@ ___
 fix: fixed dialog login and register, now it's the same as the command
 ___
 rebase: added a null check for the file update, and added common logging utils
+___
+fix: fixed a mysql driver problem on bukkit

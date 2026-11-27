@@ -101,11 +101,7 @@ public class PluginSetup {
 
         LibraryManager manager = new BukkitLibraryManager(plugin);
 
-        // Do not download those dependencies on bukkit, those are
-         // already included in the server
-        // Uncomment this if one day, a specific driver version will
-         // be required
-        //CommonLibraries.downloadLibraries(manager);
+        CommonLibraries.downloadLibraries(manager);
 
         if (installPacketEvent) {
             PluginSetup.downloadPELibs(manager);
