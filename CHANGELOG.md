@@ -1,9 +1,15 @@
-### Version 4.1.1
+### Version 4.2.0
 
-Added URL generation for OTP code, now it's more secure and cross-platform
+Changed the update checker, now it will look for new updates using Modrinth
 ___
-Added OTP code support for proxies
+Small API changes and additions (nothing depending on it broke)
 ___
-Added native kyori support for modern Paper, and kept legacy for Spigot or old Paper version
+Added the username column to the database (#34)
 ___
-Fixed a problem for version old version
+Switched from integrated folia-lib to an external api (FoliaLib)
+___
+Added experimental dialog support
+___
+Added a safety check to the files updater
+___
+Fixed MySQL not working on bukkit platforms
