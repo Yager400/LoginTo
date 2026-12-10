@@ -9,7 +9,7 @@ dependencies {
     implementation("com.github.TechnicallyCoded:FoliaLib:0.4.4")
     implementation("net.byteflux:libby-bukkit:1.3.1")
     compileOnly("org.spigotmc:spigot-api:1.13-R0.1-SNAPSHOT")
-    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.15.0")
     compileOnly("me.clip:placeholderapi:2.12.2")
     implementation("net.kyori:adventure-text-serializer-legacy:4.26.1")
     implementation("net.kyori:adventure-text-minimessage:4.26.1")

@@ -34,6 +34,7 @@ import java.net.URI;
 import java.net.URL;
 import java.security.KeyPair;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.*;
 
 public class AuthPacketEventListener implements PacketListener {
@@ -42,9 +43,11 @@ public class AuthPacketEventListener implements PacketListener {
 
     private final Plugin plugin;
     private final PremiumCache cacheDB;
+    private final SecureRandom random;
 
     public AuthPacketEventListener() {
         this.plugin = LoginTo.getInstance();
+        this.random = new SecureRandom();
 
         this.cacheDB = new PremiumCache(plugin.getDataFolder().toPath(), LoginTo.getConfigReader().getInt(ConfigKeys.SETTINGS_PREMIUM_CACHEDURATION));
     }
@@ -149,11 +152,23 @@ public class AuthPacketEventListener implements PacketListener {
                             signData
                     ));
 
-                    WrapperLoginServerEncryptionRequest packetEncReq = new WrapperLoginServerEncryptionRequest(
-                            "",
-                            pair.getPublic(),
-                            verifyToken
-                    );
+                    WrapperLoginServerEncryptionRequest packetEncReq;
+                    if (user.getClientVersion().isOlderThanOrEquals(ClientVersion.V_26_3)) {
+                        packetEncReq = new WrapperLoginServerEncryptionRequest(
+                                "",
+                                pair.getPublic(),
+                                verifyToken
+                        );
+                    } else {
+                        // By Yager400: I was worried about the new minecraft update and how the authentication
+                         // will change, but apparently, only a few lines were the fix
+                        packetEncReq = new WrapperLoginServerEncryptionRequest(
+                                this.random.nextLong(),
+                                "",
+                                pair.getPublic(),
+                                true
+                        );
+                    }
 
                     PacketEvents.getAPI().getProtocolManager().sendPacket(event.getChannel(), packetEncReq);
 

@@ -1,2 +1,3 @@
-# 4.2.0-SNAPSHOT
+# 4.2.1-SNAPSHOT
 
+feat: added premium authentication support for 26.4

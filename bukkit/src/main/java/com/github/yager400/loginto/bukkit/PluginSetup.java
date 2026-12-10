@@ -113,7 +113,7 @@ public class PluginSetup {
         String version = ((Supplier<String>) () -> {
             // Fallback version used only if the fetch request fails.
              // Represents the latest version available at build time.
-            String latestStaticVersion = "2.14.0";
+            String latestStaticVersion = "2.15.0";
             URI url = URI.create("https://api.github.com/repos/retrooper/packetevents/releases/latest");
             StringBuilder responseBody = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(url.toURL().openStream()))) {
