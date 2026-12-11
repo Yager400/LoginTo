@@ -12,7 +12,7 @@ import com.github.retrooper.packetevents.event.EventManager;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.yager400.loginto.bukkit.commands.*;
 import com.github.yager400.loginto.bukkit.events.*;
-import com.github.yager400.loginto.bukkit.events.premium.AuthPacketEventListener;
+import com.github.yager400.loginto.bukkit.events.premium.LoginProtocolListener;
 import com.github.yager400.loginto.bukkit.fileskeys.ConfigKeys;
 import com.github.yager400.loginto.bukkit.fileskeys.MessagesKeys;
 import com.github.yager400.loginto.bukkit.playerutils.DialogsHandler;
@@ -106,6 +106,15 @@ public class PluginSetup {
         if (installPacketEvent) {
             PluginSetup.downloadPELibs(manager);
         }
+
+        manager.loadLibrary(Library.builder()
+                .groupId("org{}bouncycastle")
+                .artifactId("bcprov-jdk15to18")
+                .version("1.87")
+                .repository("https://repo1.maven.org/maven2/")
+                .relocate("org{}bouncycastle", "com{}github{}yager400{}loginto{}libs{}bouncycastle")
+                .build()
+        );
 
     }
 
@@ -217,7 +226,7 @@ public class PluginSetup {
             EventManager eventManager = PacketEvents.getAPI().getEventManager();
             eventManager.registerListener(new InventoryHiderPE(), PacketListenerPriority.LOWEST);
             if (LoginTo.getConfigReader().getBoolean(ConfigKeys.SETTINGS_PREMIUM_ENABLED) && !LoginTo.getConfigReader().getBoolean(ConfigKeys.SETTINGS_PROXY_BRIDGEBUKKITPROXY)) {
-                eventManager.registerListener(new AuthPacketEventListener(), PacketListenerPriority.LOWEST);
+                eventManager.registerListener(new LoginProtocolListener(), PacketListenerPriority.LOWEST);
                 if (Bukkit.getPluginManager().getPlugin("floodgate") == null) {
                     LoginTo.getInstance().getLogger().warning("No floodgate detected! If a bedrock player joins the server, they will be kicked.");
                 }

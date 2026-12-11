@@ -5,7 +5,7 @@ This file is part of this project, released under the terms of
 the GNU General Public License v3.0.
 See the LICENSE file for details.
  */
-package com.github.yager400.loginto.bukkit.events.premium;
+package com.github.yager400.loginto.bukkit.events.premium.v2;
 
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.yager400.loginto.bukkit.LoginTo;

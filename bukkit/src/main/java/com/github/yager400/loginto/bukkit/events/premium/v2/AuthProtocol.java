@@ -5,17 +5,13 @@ This file is part of this project, released under the terms of
 the GNU General Public License v3.0.
 See the LICENSE file for details.
  */
-package com.github.yager400.loginto.bukkit.events.premium;
+package com.github.yager400.loginto.bukkit.events.premium.v2;
 
 import com.github.retrooper.packetevents.PacketEvents;
-import com.github.retrooper.packetevents.event.PacketHandler;
-import com.github.retrooper.packetevents.event.PacketListener;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
-import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
-import com.github.retrooper.packetevents.util.crypto.MinecraftEncryptionUtil;
 import com.github.retrooper.packetevents.util.crypto.SignatureData;
 import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientEncryptionResponse;
 import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientLoginStart;
@@ -25,6 +21,7 @@ import com.github.yager400.loginto.bukkit.fileskeys.ConfigKeys;
 import com.github.yager400.loginto.common.data.PremiumCache;
 import com.github.yager400.loginto.common.players.AuthenticatedPlayer;
 import com.github.yager400.loginto.common.players.PlayerProtocolUtils;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
@@ -32,12 +29,13 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
-import java.security.KeyPair;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
+import java.security.*;
 import java.util.*;
 
-public class AuthPacketEventListener implements PacketListener {
+// Big thanks to this blog post: https://tis.codes/snapshots/26-4-snapshot-9
+ // and to the Velocity team
+
+public class AuthProtocol {
 
     private final Map<User, loginUser> onLoginUsers = new HashMap<>();
 
@@ -45,15 +43,15 @@ public class AuthPacketEventListener implements PacketListener {
     private final PremiumCache cacheDB;
     private final SecureRandom random;
 
-    public AuthPacketEventListener() {
+    public AuthProtocol() {
+        Security.addProvider(new BouncyCastleProvider());
         this.plugin = LoginTo.getInstance();
         this.random = new SecureRandom();
 
         this.cacheDB = new PremiumCache(plugin.getDataFolder().toPath(), LoginTo.getConfigReader().getInt(ConfigKeys.SETTINGS_PREMIUM_CACHEDURATION));
     }
 
-    @PacketHandler()
-    public void onPacketReceive(PacketReceiveEvent event) {
+    public void handle(PacketReceiveEvent event) {
 
         PacketTypeCommon packetType = event.getPacketType();
 
@@ -138,8 +136,8 @@ public class AuthPacketEventListener implements PacketListener {
                 }
 
                 try {
-                    KeyPair pair = EncryptionUtils.generateRSAPair();
-                    byte[] verifyToken = EncryptionUtils.generateVerifyToken();
+                    KeyPair pair = EncryptionUtils.generateKeyPair();
+                    long salt = -this.random.nextLong();
                     Optional<SignatureData> signDataOpt = packetLoginStart.getSignatureData();
                     SignatureData signData;
                     signData = signDataOpt.orElse(null);
@@ -148,27 +146,18 @@ public class AuthPacketEventListener implements PacketListener {
                             pName,
                             offlineUUID,
                             pair,
-                            verifyToken,
-                            signData
+                            signData,
+                            salt,
+                            EncryptionUtils.generateNonce()
                     ));
 
                     WrapperLoginServerEncryptionRequest packetEncReq;
-                    if (user.getClientVersion().isOlderThanOrEquals(ClientVersion.V_26_3)) {
-                        packetEncReq = new WrapperLoginServerEncryptionRequest(
-                                "",
-                                pair.getPublic(),
-                                verifyToken
-                        );
-                    } else {
-                        // By Yager400: I was worried about the new minecraft update and how the authentication
-                         // will change, but apparently, only a few lines were the fix
-                        packetEncReq = new WrapperLoginServerEncryptionRequest(
-                                this.random.nextLong(),
-                                "",
-                                pair.getPublic(),
-                                true
-                        );
-                    }
+                    packetEncReq = new WrapperLoginServerEncryptionRequest(
+                            salt,
+                            "server",
+                            pair.getPublic(),
+                            true
+                    );
 
                     PacketEvents.getAPI().getProtocolManager().sendPacket(event.getChannel(), packetEncReq);
 
@@ -177,7 +166,7 @@ public class AuthPacketEventListener implements PacketListener {
                         onLoginUsers.remove(user);
                     }, 200);
 
-                } catch (NoSuchAlgorithmException e) {
+                } catch (Exception e) {
                     user.closeConnection();
                     onLoginUsers.remove(user);
                     plugin.getLogger().severe("Error while authenticating the user!");
@@ -191,86 +180,77 @@ public class AuthPacketEventListener implements PacketListener {
             if (Bukkit.getOnlineMode()) return;
 
             event.setCancelled(true);
-            WrapperLoginClientEncryptionResponse packetResponse = new WrapperLoginClientEncryptionResponse(event);
-            byte[] encSharedSecret = packetResponse.getEncryptedSharedSecret();
-            byte[] encVerifyToken = packetResponse.getEncryptedVerifyToken().orElse(null);
-            loginUser userTarget = onLoginUsers.get(user);
-            byte[] sharedSecret = MinecraftEncryptionUtil.decryptRSA(userTarget.pair.getPrivate(), encSharedSecret);
-            byte[] verifyToken = null;
-            if (encVerifyToken != null) {
-                verifyToken = MinecraftEncryptionUtil.decryptRSA(userTarget.pair.getPrivate(), encVerifyToken);
-            }
-
-            if (user.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_19_3)) {
-                if (!Arrays.equals(verifyToken, userTarget.verifyToken)) {
-                    plugin.getLogger().severe("Different verify token");
-                    user.closeConnection();
-                    return;
-                }
-            }
-
             try {
-                if (!ProtocolUtils.enableEncryption(sharedSecret, event.getChannel())) {
-                    plugin.getLogger().severe("Error enabling encryption");
-                    user.closeConnection();
-                    onLoginUsers.remove(user);
+                WrapperLoginClientEncryptionResponse packetResponse = new WrapperLoginClientEncryptionResponse(event);
+                loginUser userTarget = onLoginUsers.get(user);
+                PublicKey clientPubK = EncryptionUtils.getClientPubKey(packetResponse.getClientKeyBytes());
+                SecretKeysUtils secretKeysUtils = new SecretKeysUtils(
+                        userTarget.pair.getPrivate(), userTarget.pair.getPublic(), clientPubK,
+                        "server",
+                        userTarget.name,
+                        user.getPacketVersion().getProtocolVersion(),
+                        userTarget.salt,
+                        true
+                );
+
+                if (!MessageDigest.isEqual(secretKeysUtils.dI, packetResponse.getSignature())) {
+                    event.getUser().closeConnection();
                     return;
                 }
+
+                LoginTo.getFoliaLib().getScheduler().runAsync(wrappedTask -> {
+                    try {
+                        String sessionURL = String.format(
+                                "https://sessionserver.mojang.com/session/minecraft/hasJoined?username=%s&serverId=%s",
+                                userTarget.name,
+                                secretKeysUtils.serverId
+                        );
+                        URL url = URI.create(sessionURL).toURL();
+                        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                        connection.setRequestMethod("GET");
+                        connection.connect();
+                        int status = connection.getResponseCode();
+                        LoginTo.getFoliaLib().getScheduler().runNextTick(wrappedTask2 -> {
+                            if (status != 200) {
+                                //Instead of letting the player connect as cracked, they shouldn't be able to use this username,
+                                 //so the connection is closed
+                                plugin.getLogger().warning(String.format("The user %s tried to join the server with a premium username, but his instance is cracked", userTarget.name));
+                                user.closeConnection();
+                                return;
+                            } else {
+                                plugin.getLogger().info("Premium");
+                                PlayerProtocolUtils.addAuthenticatedPlayer(userTarget.uuid, new AuthenticatedPlayer(
+                                        userTarget.uuid,
+                                        true,
+                                        false
+                                ));
+
+                                if (!LoginTo.getDatabase().playerHaveRecord(userTarget.uuid, "isPremium")) {
+                                    LoginTo.getDatabase().updatePremium(userTarget.uuid, true);
+                                }
+                            }
+
+                            ProtocolUtils.receiveFakeStartPacket(userTarget.name, userTarget.signData, event.getChannel(), userTarget.uuid, user);
+                            onLoginUsers.remove(user);
+
+                            //Clean up if the player disconnect after the server verified them
+                            LoginTo.getFoliaLib().getScheduler().runLater(() -> {
+                                PlayerProtocolUtils.getAuthenticatedPlayer(userTarget.uuid);
+                            }, 200);
+                        });
+                    } catch (IOException e) {
+                        user.closeConnection();
+                        onLoginUsers.remove(user);
+                        plugin.getLogger().severe("Error while verifying the server hash with mojang");
+                        throw new RuntimeException(e);
+                    }
+                });
             } catch (Exception e) {
                 user.closeConnection();
                 onLoginUsers.remove(user);
                 plugin.getLogger().severe("Error while verifying the encryption response");
                 throw new RuntimeException(e);
             }
-
-            String serverHash = ProtocolUtils.getServerIdHashString("", sharedSecret, userTarget.pair.getPublic());
-            LoginTo.getFoliaLib().getScheduler().runAsync(wrappedTask -> {
-                try {
-                    String sessionURL = String.format(
-                            "https://sessionserver.mojang.com/session/minecraft/hasJoined?username=%s&serverId=%s",
-                            userTarget.name,
-                            serverHash
-                    );
-                    URL url = URI.create(sessionURL).toURL();
-                    HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-                    connection.setRequestMethod("GET");
-                    connection.connect();
-                    int status = connection.getResponseCode();
-                    LoginTo.getFoliaLib().getScheduler().runNextTick(wrappedTask2 -> {
-                        if (status != 200) {
-                            //Instead of letting the player connect as cracked, they shouldn't be able to use this username,
-                             //so the connection is closed
-                            plugin.getLogger().warning(String.format("The user %s tried to join the server with a premium username, but his instance is cracked", userTarget.name));
-                            user.closeConnection();
-                            return;
-                        } else {
-                            plugin.getLogger().info("Premium");
-                            PlayerProtocolUtils.addAuthenticatedPlayer(userTarget.uuid, new AuthenticatedPlayer(
-                                    userTarget.uuid,
-                                    true,
-                                    false
-                            ));
-
-                            if (!LoginTo.getDatabase().playerHaveRecord(userTarget.uuid, "isPremium")) {
-                                LoginTo.getDatabase().updatePremium(userTarget.uuid, true);
-                            }
-                        }
-
-                        ProtocolUtils.receiveFakeStartPacket(userTarget.name, userTarget.signData, event.getChannel(), userTarget.uuid, user);
-                        onLoginUsers.remove(user);
-
-                        //Clean up if the player disconnect after the server verified them
-                        LoginTo.getFoliaLib().getScheduler().runLater(() -> {
-                            PlayerProtocolUtils.getAuthenticatedPlayer(userTarget.uuid);
-                        }, 200);
-                    });
-                } catch (IOException e) {
-                    user.closeConnection();
-                    onLoginUsers.remove(user);
-                    plugin.getLogger().severe("Error while verifying the server hash with mojang");
-                    throw new RuntimeException(e);
-                }
-            });
         }
 
     }
@@ -283,8 +263,9 @@ public class AuthPacketEventListener implements PacketListener {
         String name;
         UUID uuid;
         KeyPair pair;
-        byte[] verifyToken;
         SignatureData signData;
+        long salt;
+        byte[] nonce;
 
         /**
          * Disclaimer: Do not initialize this class with the generic packet data, first wrap that packet using the Wrapper
@@ -294,12 +275,13 @@ public class AuthPacketEventListener implements PacketListener {
          * @param pair        The player's RSA key pair (used for sharing the secret)
          * @param verifyToken Unique 4 byte verification token that will be sent to the player for encryption
          */
-        public loginUser(String name, UUID uuid, KeyPair pair, byte[] verifyToken, SignatureData signData) {
+        public loginUser(String name, UUID uuid, KeyPair pair, SignatureData signData, long salt, byte[] nonce) {
             this.name = name;
             this.uuid = uuid;
             this.pair = pair;
-            this.verifyToken = verifyToken;
             this.signData = signData;
+            this.salt = salt;
+            this.nonce = nonce;
         }
     }
 

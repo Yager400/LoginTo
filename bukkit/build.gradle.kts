@@ -18,6 +18,7 @@ dependencies {
     compileOnly("org.geysermc.floodgate:api:2.2.0-SNAPSHOT")
     implementation("org.bstats:bstats-bukkit:3.1.0")
     implementation("com.zaxxer:HikariCP:4.0.3")
+    compileOnly("org.bouncycastle:bcprov-jdk15to18:1.87")
 }
 
 java {

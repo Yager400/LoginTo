@@ -77,6 +77,7 @@ tasks {
         relocate("org.codehaus.plexus.util", "com.github.yager400.loginto.libs.plexus.util")
         relocate("org.apache", "com.github.yager400.loginto.libs.apache")
         relocate("com.github.yager400.minecraftupdatechecker", "com.github.yager400.loginto.libs.minecraftupdatechecker")
+        relocate("org.bouncycastle", "com.github.yager400.loginto.libs.bouncycastle")
         exclude("mozilla/**")
 
         dependsOn(processResources)
@@ -90,7 +91,7 @@ tasks {
 
 tasks {
     runServer {
-        minecraftVersion("26.1.2")
+        minecraftVersion("26.4")
         runDirectory(file("run-paper"))
         val toolchains = project.extensions.getByType<JavaToolchainService>()
         javaLauncher.set(
