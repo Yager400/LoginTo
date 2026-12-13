@@ -31,4 +31,12 @@ public class LoggingUtils {
         LOGGER.severe(String.format(message, replacements));
     }
 
+    public static void throwable(String errorMessage, Throwable throwable) {
+        LOGGER.severe(errorMessage);
+        LOGGER.severe("More information about this error:");
+        LOGGER.severe("Message: " + throwable.getMessage());
+        LOGGER.severe("Message (localized): " + throwable.getLocalizedMessage());
+        LOGGER.severe("Cause: " + throwable.getCause());
+    }
+
 }
