@@ -51,7 +51,7 @@ public class JoinEvent implements Listener {
 
                 if (authenticatedPlayer == null) {
                     LoginTo.getFoliaLib().getScheduler().runAtEntity(event.getPlayer(), wrappedTask2 -> {
-                        event.getPlayer().kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.PREMIUM_SKIPPEDAUTHENTICATION), event.getPlayer(), null));
+                        event.getPlayer().kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.DURINGLOGIN_PREMIUM_SKIPPEDAUTHENTICATION), event.getPlayer(), null));
                     });
                     return;
                 }
@@ -90,7 +90,7 @@ public class JoinEvent implements Listener {
 
             if (authenticatedPlayerProfile == null) {
                 LoginTo.getFoliaLib().getScheduler().runAtEntity(player, wrappedTask -> {
-                    player.kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.PREMIUM_LOGGEDINWITHDIFFERENTUUID), player, null));
+                    player.kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.DURINGLOGIN_PREMIUM_LOGGEDINWITHDIFFERENTUUID), player, null));
                 });
                 return;
             }
@@ -115,7 +115,7 @@ public class JoinEvent implements Listener {
 
             if (floodgatePlayer == null) {
                 LoginTo.getFoliaLib().getScheduler().runAtEntity(player, wrappedTask -> {
-                    player.kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.PREMIUM_JAVAPLAYERMARKEDASBEDROCK), player, null));
+                    player.kickPlayer(Messages.getLegacyFormattedMessage(LoginTo.getMessageReader().getString(MessagesKeys.DURINGLOGIN_PREMIUM_JAVAPLAYERMARKEDASBEDROCK), player, null));
                 });
                 return;
             }

@@ -1,4 +1,4 @@
-messages-version: "1"
+messages-version: "2"
 
 # While modifying these messages, you can use the following features:
 
@@ -127,14 +127,6 @@ premium:
   login:
     auto-login-premium: "<green>Auto logged in with the premium account! Welcome back."
     auto-login-bedrock: "<green>Auto logged in with the bedrock account! Welcome back."
-  # The player tries to skip authentication, causing them to
-  # have an unauthenticated profile
-  skipped-authentication: "<red>You do not have an authenticated profile right now. Please contact the staff or try restarting your launcher."
-  # This Java player was marked as a Bedrock player by Floodgate
-  java-player-marked-as-bedrock: "<red>You got marked as bedrock player, but it seems you are from java, try rejoining."
-  # This player has a different UUID on the server and during
-  # authentication. This is usually an error or a security check.
-  logged-in-with-different-uuid: "<red>The authentication system and the server have 2 different UUID related to your account, try rejoining."
 
 sessions:
   # This player logged from the same ip in a short amount of time.
@@ -153,3 +145,31 @@ during-login:
   another-player-with-same-name: "<red>Another player with your name is already online on this server."
   # The player tries to chat before logging in
   chatting-before-login: "<red>You must log in before you can use the chat."
+  # Every error that a player could receive
+  # during the premium authentication
+  premium:
+    # The player tries to skip authentication, causing them to
+    # have an unauthenticated profile
+    skipped-authentication: "<red>You do not have an authenticated profile right now. Please contact the staff or try restarting your launcher."
+    # This Java player was marked as a Bedrock player by Floodgate
+    java-player-marked-as-bedrock: "<red>You got marked as bedrock player, but it seems you are from java, try rejoining."
+    # This player has a different UUID on the server and during
+    # authentication. This is usually an error or a security check.
+    logged-in-with-different-uuid: "<red>The authentication system and the server have 2 different UUID related to your account, try rejoining."
+    # LoginTo cannot verify if this player is premium or not because
+    # mojang is limiting your server's ip
+    mojang-limiting-your-server: "<red>Cannot authenticate you minecraft session, mojang is limiting this server's ip. Please wait a few minutes, then rejoin."
+    # LoginTo got an error while generating the encryption data for
+    # the client
+    unexpected-server-encryption-error: "<red>An unexpected has occurred on the server! Please try rejoining"
+    # LoginTo calculated a different value from the client's one,
+    # so the information are different.
+    different-encryption-information: "<red>Your client and the server have different information! Please try restarting your client."
+    # LoginTo cannot verify the player's session with the mojang endpoint.
+    no-session-data-from-mojang: "<red>No data needed to authenticate you was found in mojang's server. Please try restarting your client"
+    # An error has occurred while verifying the player's session with the
+    # mojang's endpoint (for example, mojang's servers are down)
+    session-verification-error: "<red>An error occurred while verifying your authenticity with mojang's servers. Please try rejoining or restarting your client."
+    # An error has occurred while calculating encryption data or enabling
+    # encryption
+    error-while-verifying-encryption-data: "<red>We experienced an error while verifying your encryption data! Please try restarting your client"

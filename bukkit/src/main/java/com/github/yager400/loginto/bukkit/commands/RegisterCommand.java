@@ -81,7 +81,7 @@ public class RegisterCommand implements CommandExecutor, TabCompleter {
         if (characters.length > 0 && !SecurityUtils.PasswordSecurity.doesIncludeReqChars(password, characters)) {
             HashMap<String, String> placeholders = new HashMap<>();
             placeholders.put("%characters%", new String(characters));;
-            return LoginTo.getMessageReader().getString(MessagesKeys.REGISTER_ALREADYREGISTERED);
+            return LoginTo.getMessageReader().getString(MessagesKeys.REGISTER_NOREQUIREDCHARACTERERROR);
         }
 
         int min = LoginTo.getConfigReader().getInt(ConfigKeys.SETTINGS_PASSWORD_PASSWORDLENGTH_MIN);

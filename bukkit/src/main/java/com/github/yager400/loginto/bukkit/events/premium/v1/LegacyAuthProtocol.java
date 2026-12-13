@@ -21,7 +21,9 @@ import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClient
 import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientLoginStart;
 import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerEncryptionRequest;
 import com.github.yager400.loginto.bukkit.LoginTo;
+import com.github.yager400.loginto.bukkit.events.premium.AuthCommonUtils;
 import com.github.yager400.loginto.bukkit.fileskeys.ConfigKeys;
+import com.github.yager400.loginto.bukkit.fileskeys.MessagesKeys;
 import com.github.yager400.loginto.common.data.PremiumCache;
 import com.github.yager400.loginto.common.players.AuthenticatedPlayer;
 import com.github.yager400.loginto.common.players.PlayerProtocolUtils;
@@ -113,7 +115,7 @@ public class LegacyAuthProtocol {
 
                 //Check if mojang is rate limiting this ip
                 if (mojangNameApiResCode == 429) {
-                    user.closeConnection();
+                    AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_MOJANGLIMITINGYOURSERVER);
                     plugin.getLogger().severe(String.format("IMPORTANT: Mojang is limiting your server's ip, the server won't know if the username is premium or not, the player %s disconnected", pName));
                     return;
                 }
@@ -166,7 +168,7 @@ public class LegacyAuthProtocol {
                     }, 200);
 
                 } catch (NoSuchAlgorithmException e) {
-                    user.closeConnection();
+                    AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_UNEXPECTEDSERVERENCRYPTIONERROR);
                     onLoginUsers.remove(user);
                     plugin.getLogger().severe("Error while authenticating the user!");
                     throw new RuntimeException(e);
@@ -192,7 +194,7 @@ public class LegacyAuthProtocol {
             if (user.getClientVersion().isNewerThanOrEquals(ClientVersion.V_1_19_3)) {
                 if (!Arrays.equals(verifyToken, userTarget.verifyToken)) {
                     plugin.getLogger().severe("Different verify token");
-                    user.closeConnection();
+                    AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_DIFFERENTENCRYPTIONINFORMATION);
                     return;
                 }
             }
@@ -200,12 +202,12 @@ public class LegacyAuthProtocol {
             try {
                 if (!ProtocolUtils.enableEncryption(sharedSecret, event.getChannel())) {
                     plugin.getLogger().severe("Error enabling encryption");
-                    user.closeConnection();
+                    AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_ERRORWHILEVERIFYINGENCRYPTIONDATA);
                     onLoginUsers.remove(user);
                     return;
                 }
             } catch (Exception e) {
-                user.closeConnection();
+                AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_ERRORWHILEVERIFYINGENCRYPTIONDATA);
                 onLoginUsers.remove(user);
                 plugin.getLogger().severe("Error while verifying the encryption response");
                 throw new RuntimeException(e);
@@ -229,7 +231,7 @@ public class LegacyAuthProtocol {
                             //Instead of letting the player connect as cracked, they shouldn't be able to use this username,
                              //so the connection is closed
                             plugin.getLogger().warning(String.format("The user %s tried to join the server with a premium username, but his instance is cracked", userTarget.name));
-                            user.closeConnection();
+                            AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_NOSESSIONDATAFROMMOJANG);
                             return;
                         } else {
                             plugin.getLogger().info("Premium");
@@ -253,7 +255,7 @@ public class LegacyAuthProtocol {
                         }, 200);
                     });
                 } catch (IOException e) {
-                    user.closeConnection();
+                    AuthCommonUtils.kickUser(user, MessagesKeys.DURINGLOGIN_PREMIUM_SESSIONVERIFICATIONERROR);
                     onLoginUsers.remove(user);
                     plugin.getLogger().severe("Error while verifying the server hash with mojang");
                     throw new RuntimeException(e);
