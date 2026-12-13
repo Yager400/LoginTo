@@ -7,3 +7,5 @@ ___
 feat: added common log for throwable
 ___
 feat: added error player messages in premium auth
+___
+fix: fixed sql database giving problems on username column

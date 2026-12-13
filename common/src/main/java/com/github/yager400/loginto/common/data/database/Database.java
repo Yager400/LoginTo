@@ -9,6 +9,7 @@ package com.github.yager400.loginto.common.data.database;
 
 import com.github.yager400.loginto.common.data.database.migrations.V3_8ToV4_0MySQL;
 import com.github.yager400.loginto.common.data.database.migrations.V3_8ToV4_0SQLite;
+import com.github.yager400.loginto.common.utils.LoggingUtils;
 import com.github.yager400.loginto.common.utils.SecurityUtils;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -39,7 +40,7 @@ public class Database {
         }
     }
 
-    public void executeQuery(String query, Object... objects) {
+    public void executeQueryThrown(String query, Object... objects) throws Exception {
         try (Connection conn = source.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(query)) {
             int i = 1;
@@ -48,12 +49,18 @@ public class Database {
                 i++;
             }
             pstmt.execute();
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
-    public CachedRowSet executeQuerySet(String query, Object... objects) {
+    public void executeQuery(String query, Object... objects) {
+        try {
+            this.executeQueryThrown(query, objects);
+        } catch (Exception e) {
+            LoggingUtils.throwable("An error has occurred while executing a query", e);
+        }
+    }
+
+    public CachedRowSet executeQuerySetThrown(String query, Object... objects) throws Exception {
         try (Connection conn = source.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(query)) {
             int i = 1;
@@ -66,15 +73,16 @@ public class Database {
                 crs.populate(rs);
                 return crs;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
-        return null;
     }
 
-    public String getColumnIfExists(String columnName) throws SQLException {
-        DatabaseMetaData metaData = this.source.getConnection().getMetaData();
-        return metaData.getColumns(this.source.getConnection().getCatalog(), null, columnName, null).getString("COLUMN_NAME");
+    public CachedRowSet executeQuerySet(String query, Object... objects) {
+        try {
+            return this.executeQuerySetThrown(query, objects);
+        } catch (Exception e) {
+            LoggingUtils.throwable("An error has occurred while executing a query", e);
+            return null;
+        }
     }
 
     private void initDatabase(Path pluginDataSourcePath) {
@@ -93,12 +101,9 @@ public class Database {
         );
 
         try {
-            if (this.getColumnIfExists("username") != null) {
-                // Add the column username to older database
-                executeQuery("ALTER TABLE LoginTo_Players_Accounts " +
-                        "ADD COLUMN IF NOT EXISTS username TEXT;");
-            }
-        } catch (Exception ignored) {
+            executeQueryThrown("ALTER TABLE LoginTo_Players_Accounts " +
+                    "ADD COLUMN username TEXT;");
+        } catch (Throwable ignored) {
         }
 
         if (databaseType.equalsIgnoreCase("sqlite")) {
